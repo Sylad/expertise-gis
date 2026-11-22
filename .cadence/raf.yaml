@@ -120,6 +120,7 @@ lots:
     finished: 2026-11-19
   - id: L14
     title: "Fiche openlayers/web-mercator-extent-de-vue-bloque-le-glissement : « zoom 2 (monde de 2048 px) » faux avec tuiles 256 px (1024 px) — corriger ; puis rejouer le banc L7 une seconde fois pour mesurer la variance et confirmer « garder » (D-1)"
-    status: todo
+    status: doing
     estimate: 1
     created: 2026-11-22
+    started: 2026-11-22
