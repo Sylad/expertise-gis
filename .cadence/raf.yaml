@@ -126,3 +126,9 @@ lots:
     started: 2026-11-22
     review: { date: 2026-11-22, verdict: "conforme (lead) : fiche OL corrigée et sourcée (v10.11.0), banc.py --passage sans écrasement, 117 tests ; passage 2 : gain 1,5 < seuil 2 → rapport conclut « retirer », décision à Sylvain", commit: c86c6920a083bb5f13df58a080f790db740ac8c2 }
     finished: 2026-11-22
+  - id: L15
+    title: "Tri des fiches (D-1, décision de Sylvain du 22-11 après L7/L14) : garder les fiches de faits vécus et de versions, retirer celles qui résument une doc publique"
+    status: doing
+    estimate: 1
+    created: 2026-11-22
+    started: 2026-11-22
