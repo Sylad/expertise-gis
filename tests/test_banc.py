@@ -145,18 +145,104 @@ class TestCalculs(unittest.TestCase):
             self.assertNotEqual(avant, banc.empreinte(d))
 
 
+def passage(n, verdicts, hors_bruit=None, qs=None):
+    """Passage fabriqué : verdicts = {id: (A, B)}."""
+    qs = qs or TestCalculs.QS
+    d = {"passage": n, "jour": "2000-01-01", "modele": "m", "juge": "j",
+         "empreinte_avant": "x", "empreinte_apres": "x",
+         "questions": [dict(q, question="?", source="s") for q in qs],
+         "resultats": [{"id": i, "bras": b, "verdict": v, "raison": "", "mesures": {}}
+                       for i, (va, vb) in verdicts.items() for b, v in (("A", va), ("B", vb))]}
+    if hors_bruit:
+        d["hors_bruit"] = hors_bruit
+    return d
+
+
+class TestPassages(unittest.TestCase):
+    P1 = {"Q1": ("faux", "juste"), "Q2": ("partiel", "juste"), "Q3": ("faux", "juste"),
+          "T1": ("juste", "juste")}
+
+    def test_nom_des_fichiers_de_passage(self):
+        self.assertEqual(banc.fichier_resultats("2026-11-22").name, "2026-11-22.json")
+        self.assertEqual(banc.fichier_resultats("2026-11-22", 2).name,
+                         "2026-11-22-passage-2.json")
+
+    def test_passages_du_jour_dans_l_ordre(self):
+        with tempfile.TemporaryDirectory() as d:
+            for n, nom in ((2, "2000-01-01-passage-2.json"), (1, "2000-01-01.json"),
+                           (3, "2000-01-01-passage-3.json")):
+                Path(d, nom).write_text(json.dumps(passage(n, self.P1)), encoding="utf-8")
+            Path(d, "2000-01-02.json").write_text(json.dumps(passage(1, self.P1)),
+                                                  encoding="utf-8")
+            self.assertEqual([x["passage"] for x in banc.passages_du_jour("2000-01-01", d)],
+                             [1, 2, 3])
+
+    def test_garder_confirme_seulement_si_chaque_passage_passe_le_seuil(self):
+        p1 = passage(1, self.P1)                                   # gain 2,5 : garder
+        p2 = passage(2, dict(self.P1, Q1=("juste", "juste")))      # gain 1,5 : retirer
+        c = banc.conclusion_des_passages([p1, p2])
+        self.assertEqual(c["conclusion"], "retirer")
+        self.assertFalse(c["confirmee"])
+        c = banc.conclusion_des_passages([p1, passage(2, self.P1)])
+        self.assertEqual(c["conclusion"], "garder")
+        self.assertTrue(c["confirmee"])
+
+    def test_variance_compte_le_bruit_par_bras_hors_questions_modifiees(self):
+        p1 = passage(1, self.P1)
+        p2 = passage(2, dict(self.P1, Q1=("juste", "juste"), Q3=("juste", "juste")),
+                     hors_bruit={"Q3": "fiche corrigée"})
+        v = banc.variance([p1, p2])
+        self.assertEqual(v["hors_bruit"], {"Q3": "fiche corrigée"})
+        second = v["passages"][1]
+        self.assertEqual(second["bruit"], {"A": [("Q1", "faux", "juste")], "B": []})
+        self.assertEqual(second["hors_bruit"], {"A": [("Q3", "faux", "juste")], "B": []})
+        self.assertEqual(second["decision"]["gain_fiches"], 0.5)
+        # Sans Q3 : gain 1,5 au passage 1 (Q1 + Q2), 0,5 au passage 2 (Q2).
+        self.assertEqual(v["passages"][0]["decision_hors_bruit"]["gain_fiches"], 1.5)
+        self.assertEqual(second["decision_hors_bruit"]["gain_fiches"], 0.5)
+
+    def test_rapport_de_deux_passages(self):
+        p1 = passage(1, self.P1)
+        p2 = passage(2, dict(self.P1, Q1=("juste", "juste")), hors_bruit={"Q2": "raison"})
+        texte = banc.rapport([p1, p2])
+        self.assertRegex(texte, r"## Conclusion : \*\*retirer\*\* les fiches \(les passages "
+                                r"divergent : passage 1 « garder », passage 2 « retirer »\)")
+        self.assertIn("## Variance entre les passages", texte)
+        self.assertIn("| Gain B − A sur les fiches | 2,5 | 1,5 | -1 |", texte)
+        self.assertIn("- Q2 : raison", texte)
+        self.assertIn("Bras A, passage 1 → 2 : 1 question(s) sur 3 changent de verdict "
+                      "(bruit) : Q1 (faux → juste)", texte)
+        self.assertIn("| Q1 | fiche | faux | juste | juste | juste | s |", texte)
+
+    def test_questions_differentes_refusees(self):
+        p2 = passage(2, {"Q1": ("juste", "juste")}, qs=TestCalculs.QS[:1])
+        with self.assertRaises(ValueError):
+            banc.rapport([passage(1, self.P1), p2])
+
+    def test_un_passage_rend_le_rapport_d_un_passage(self):
+        p1 = passage(1, self.P1)
+        self.assertEqual(banc.rapport([p1]), banc.rapport(p1))
+        self.assertNotIn("Variance", banc.rapport(p1))
+
+
 class TestRapportCommitte(unittest.TestCase):
     def test_rapports_regeneres_a_l_identique(self):
         resultats = sorted((RACINE / "banc" / "resultats").glob("*.json"))
         self.assertTrue(resultats, "aucun résultat de banc committé")
+        jours = set()
         for r in resultats:
             donnees = json.loads(r.read_text(encoding="utf-8"))
-            rapport = RACINE / "banc" / "rapports" / f"{donnees['jour']}.md"
-            self.assertEqual(banc.rapport(donnees), rapport.read_text(encoding="utf-8"),
-                             f"{rapport.name} ne correspond pas à {r.name}")
+            self.assertEqual(r, banc.fichier_resultats(donnees["jour"],
+                                                       donnees.get("passage", 1)))
             self.assertEqual(donnees["empreinte_avant"], donnees["empreinte_apres"],
                              f"fiches/ modifié pendant le banc {r.name}")
             self.assertEqual(len(donnees["resultats"]), 2 * len(donnees["questions"]))
+            jours.add(donnees["jour"])
+        for jour in sorted(jours):
+            rapport = RACINE / "banc" / "rapports" / f"{jour}.md"
+            self.assertEqual(banc.rapport(banc.passages_du_jour(jour)),
+                             rapport.read_text(encoding="utf-8"),
+                             f"{rapport.name} ne correspond pas aux résultats du {jour}")
             self.assertRegex(rapport.read_text(encoding="utf-8"),
                              re.compile(r"## Conclusion : \*\*(garder|retirer)\*\*"))
 

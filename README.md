@@ -20,8 +20,11 @@ Une fiche par piège : symptôme, cause, détection, geste, version, source. Rie
   (`questions.json`, 15 tirées des fiches, 5 témoins hors fiches), deux bras `claude -p`
   (même modèle, même consigne ; A sans le dépôt, B avec une copie de `fiches/`), un juge
   aveugle, et le rapport daté (`rapports/`, résultats bruts dans `resultats/`, lecture
-  humaine dans `lectures/`). Rejouer : `python3 banc/banc.py` (≈ 2 min 30) ; rapport seul :
-  `python3 banc/banc.py --depuis banc/resultats/<jour>.json`. Vérifié par `tests/test_banc.py`.
+  humaine dans `lectures/`). Rejouer : `python3 banc/banc.py` (≈ 2 min 30) ; second passage
+  du même jour, pour mesurer le bruit : `--passage 2` (une question dont la fiche a changé entre
+  les passages : `--hors-bruit Q11="raison"`), le rapport du jour compare alors les passages ;
+  rapport seul : `python3 banc/banc.py --depuis banc/resultats/<jour>.json`. Vérifié par
+  `tests/test_banc.py`.
 - `tests/test_ecrans_carte.py` — vérifie les 13 invariants et les règles sourcées d'`ecrans-carte/`, et fait tourner les gabarits (Python, et JavaScript par `node --test` si Node est présent).
 
 ```bash

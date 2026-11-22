@@ -22,8 +22,15 @@ et ne perd pas plus de PERTE_TEMOINS_MAX point sur les témoins ; sinon « retir
 Les fiches ne sont jamais modifiées : le bras B lit une copie, et le script compare
 l'empreinte de fiches/ avant et après ; un écart fait échouer le banc (code 2).
 
+Passages : un banc se rejoue sans toucher aux questions (`--passage 2`) ; le rapport du
+jour compare alors les passages (écart par bras, questions qui changent de verdict d'un
+passage à l'autre) et ne dit « garder » que si chaque passage, pris seul, satisfait la
+règle. Une question dont la source a changé entre deux passages se déclare
+`--hors-bruit Q11="raison"` : sa bascule n'est pas comptée comme du bruit.
+
 Usage :
   python3 banc/banc.py                        # banc complet, rapport du jour
+  python3 banc/banc.py --passage 2 --hors-bruit Q11="fiche corrigée"   # second passage
   python3 banc/banc.py --questions Q01,T01    # sous-ensemble
   python3 banc/banc.py --depuis banc/resultats/2026-11-22.json   # rapport seul, sans appel
 """
@@ -257,13 +264,116 @@ def changements(resultats):
             if v.get("A") != v.get("B")}
 
 
+# ---------------------------------------------------------------- passages
+
+def fichier_resultats(jour, passage=1):
+    """Résultats bruts d'un passage : `<jour>.json` pour le premier, `<jour>-passage-<n>.json` ensuite."""
+    nom = f"{jour}.json" if passage == 1 else f"{jour}-passage-{passage}.json"
+    return BANC / "resultats" / nom
+
+
+def passages_du_jour(jour, dossier=None):
+    """Tous les passages committés d'un jour, dans l'ordre."""
+    dossier = Path(dossier) if dossier else BANC / "resultats"
+    fichiers = [dossier / f"{jour}.json", *dossier.glob(f"{jour}-passage-*.json")]
+    passages = [json.loads(f.read_text(encoding="utf-8")) for f in fichiers if f.is_file()]
+    return sorted(passages, key=lambda d: d.get("passage", 1))
+
+
+def verdicts(donnees):
+    return {(r["id"], r["bras"]): r["verdict"] for r in donnees["resultats"]}
+
+
+def hors_bruit(passages):
+    """Questions exclues du bruit : leur fiche a changé entre deux passages (avec la raison)."""
+    h = {}
+    for d in passages:
+        h.update(d.get("hors_bruit", {}))
+    return h
+
+
+def variance(passages):
+    """Écarts entre le premier passage et chacun des suivants.
+
+    Par bras : score de chaque passage et écart ; questions dont le verdict change
+    d'un passage à l'autre (le bruit), les questions hors bruit à part ; gain B − A
+    de chaque passage, avec et sans les questions hors bruit.
+    """
+    qs = passages[0]["questions"]
+    exclues = hors_bruit(passages)
+    gardees = [q for q in qs if q["id"] not in exclues]
+    ref = verdicts(passages[0])
+    sortie = {"hors_bruit": exclues, "passages": []}
+    for d in passages:
+        v = verdicts(d)
+        s = scores(d["resultats"], qs)
+        s_net = scores([r for r in d["resultats"] if r["id"] not in exclues], gardees)
+        bascules = {b: [(q["id"], ref.get((q["id"], b)), v.get((q["id"], b)))
+                        for q in qs if ref.get((q["id"], b)) != v.get((q["id"], b))]
+                    for b in ("A", "B")}
+        sortie["passages"].append({
+            "passage": d.get("passage", 1), "scores": s, "decision": decision(s),
+            "decision_hors_bruit": decision(s_net),
+            "bruit": {b: [x for x in bascules[b] if x[0] not in exclues] for b in bascules},
+            "hors_bruit": {b: [x for x in bascules[b] if x[0] in exclues] for b in bascules},
+        })
+    return sortie
+
+
+def conclusion_des_passages(passages):
+    """« garder » seulement si chaque passage, pris seul, satisfait la règle."""
+    ds = [decision(scores(d["resultats"], d["questions"])) for d in passages]
+    garder = all(x["conclusion"] == "garder" for x in ds)
+    return {"conclusion": "garder" if garder else "retirer",
+            "confirmee": len({x["conclusion"] for x in ds}) == 1, "decisions": ds}
+
+
 # ---------------------------------------------------------------- rapport
 
 def _nb(x):
     return f"{x:g}".replace(".", ",")
 
 
-def rapport(donnees):
+def _signe(x):
+    return ("+" if x > 0 else "") + _nb(x)
+
+
+def rapport(passages):
+    """Rapport d'un jour, depuis un passage (dict) ou la liste des passages du jour."""
+    if isinstance(passages, dict):
+        passages = [passages]
+    if len(passages) == 1:
+        return _rapport_un_passage(passages[0])
+    return _rapport_plusieurs_passages(passages)
+
+
+def _entete(donnees, qs, nq, passages=1):
+    plus = (f" {passages} passages du même banc, mêmes questions ; résultats bruts : "
+            f"`banc/resultats/{donnees['jour']}.json` puis `…-passage-<n>.json`."
+            if passages > 1 else "")
+    return [f"# Banc des fiches — {donnees['jour']}", "",
+            f"Lot L7. Modèle des bras : `{donnees['modele']}` ; juge : `{donnees['juge']}` "
+            f"(aveugle : une réponse à la fois, sous un numéro tiré au hasard, sans le bras "
+            f"ni la source). {len(qs)} questions : {nq['fiche']} tirées des fiches, "
+            f"{nq['temoin']} témoins hors fiches. Rejouer : `python3 banc/banc.py`." + plus, ""]
+
+
+NOMS = {"A": "A — sans le dépôt", "B": "B — avec les fiches"}
+
+
+def _lecture(jour):
+    lecture = LECTURES / f"{jour}.md"
+    return ["", lecture.read_text(encoding="utf-8").rstrip()] if lecture.exists() else []
+
+
+def _integrite(donnees, etiquette=""):
+    return (f"Empreinte de fiches/{etiquette} avant : `{donnees['empreinte_avant']}`, après : "
+            f"`{donnees['empreinte_apres']}` — "
+            + ("identiques, aucune fiche modifiée." if donnees["empreinte_avant"]
+               == donnees["empreinte_apres"] else "**DIFFÉRENTES**."))
+
+
+def _rapport_un_passage(donnees):
     qs = donnees["questions"]
     res = donnees["resultats"]
     s = scores(res, qs)
@@ -271,37 +381,21 @@ def rapport(donnees):
     d = decision(s)
     ch = changements(res)
     nq = {c: sum(1 for q in qs if q["categorie"] == c) for c in ("fiche", "temoin")}
-    l = [f"# Banc des fiches — {donnees['jour']}", "",
-         f"Lot L7. Modèle des bras : `{donnees['modele']}` ; juge : `{donnees['juge']}` "
-         f"(aveugle : une réponse à la fois, sous un numéro tiré au hasard, sans le bras "
-         f"ni la source). {len(qs)} questions : {nq['fiche']} tirées des fiches, "
-         f"{nq['temoin']} témoins hors fiches. Rejouer : `python3 banc/banc.py`.", "",
-         f"## Conclusion : **{d['conclusion']}** les fiches", "",
-         f"Règle posée avant le banc : garder si B gagne au moins {_nb(SEUIL_GAIN)} points "
-         f"sur les questions des fiches et ne perd pas plus de {_nb(PERTE_TEMOINS_MAX)} "
-         f"point sur les témoins. Mesuré : gain {_nb(d['gain_fiches'])} point(s) sur les "
-         f"fiches, écart {_nb(d['ecart_temoins'])} sur les témoins.", "",
-         "## Scores (juste 1, partiel 0,5, faux 0)", "",
-         "| Bras | Fiches (/" + str(nq["fiche"]) + ") | Témoins (/" + str(nq["temoin"])
-         + ") | Total (/" + str(len(qs)) + ") |",
-         "|---|---|---|---|"]
-    noms = {"A": "A — sans le dépôt", "B": "B — avec les fiches"}
+    l = _entete(donnees, qs, nq)
+    l += [f"## Conclusion : **{d['conclusion']}** les fiches", "",
+          f"Règle posée avant le banc : garder si B gagne au moins {_nb(SEUIL_GAIN)} points "
+          f"sur les questions des fiches et ne perd pas plus de {_nb(PERTE_TEMOINS_MAX)} "
+          f"point sur les témoins. Mesuré : gain {_nb(d['gain_fiches'])} point(s) sur les "
+          f"fiches, écart {_nb(d['ecart_temoins'])} sur les témoins.", "",
+          "## Scores (juste 1, partiel 0,5, faux 0)", "",
+          "| Bras | Fiches (/" + str(nq["fiche"]) + ") | Témoins (/" + str(nq["temoin"])
+          + ") | Total (/" + str(len(qs)) + ") |",
+          "|---|---|---|---|"]
     for b in ("A", "B"):
-        l.append(f"| {noms[b]} | {_nb(s[b]['fiche'])} | {_nb(s[b]['temoin'])} | "
+        l.append(f"| {NOMS[b]} | {_nb(s[b]['fiche'])} | {_nb(s[b]['temoin'])} | "
                  f"{_nb(s[b]['total'])} |")
-    l += ["", "## Temps et tokens (somme des questions)", "",
-          "| Bras | Temps (s) | Tokens en entrée (cache compris) | Tokens en sortie | "
-          "Coût estimé (USD, tarif API) | Refus d'outil | Erreurs | Réponses qui trahissent "
-          "le bras |",
-          "|---|---|---|---|---|---|---|---|"]
-    for b in ("A", "B"):
-        x = t[b]
-        l.append(f"| {noms[b]} | {x['duree_ms'] / 1000:.0f} | {x['tokens_entree']} | "
-                 f"{x['tokens_sortie']} | {x['cout_usd']:.2f} | {x['refus_outils']} | "
-                 f"{x['erreurs']} | {x['indices']} |")
-    lecture = LECTURES / f"{donnees['jour']}.md"
-    if lecture.exists():
-        l += ["", lecture.read_text(encoding="utf-8").rstrip()]
+    l += ["", "## Temps et tokens (somme des questions)", ""] + _table_temps([(None, t)])
+    l += _lecture(donnees["jour"])
     l += ["", "## Questions où les fiches changent le verdict", ""]
     if ch:
         for i, v in ch.items():
@@ -315,18 +409,132 @@ def rapport(donnees):
         a, b = par.get((q["id"], "A")), par.get((q["id"], "B"))
         l.append(f"| {q['id']} | {q['categorie']} | {a['verdict'] if a else '—'} | "
                  f"{b['verdict'] if b else '—'} | {q['source']} |")
-    l += ["", "## Raisons du juge", ""]
+    l += ["", "## Raisons du juge", ""] + _raisons(qs, par)
+    l += ["", "## Intégrité", "", _integrite(donnees)]
+    return "\n".join(l) + "\n"
+
+
+def _table_temps(lignes):
+    l = ["| Bras | Temps (s) | Tokens en entrée (cache compris) | Tokens en sortie | "
+         "Coût estimé (USD, tarif API) | Refus d'outil | Erreurs | Réponses qui trahissent "
+         "le bras |",
+         "|---|---|---|---|---|---|---|---|"]
+    for etiquette, t in lignes:
+        for b in ("A", "B"):
+            x = t[b]
+            nom = NOMS[b] + (f" ({etiquette})" if etiquette else "")
+            l.append(f"| {nom} | {x['duree_ms'] / 1000:.0f} | {x['tokens_entree']} | "
+                     f"{x['tokens_sortie']} | {x['cout_usd']:.2f} | {x['refus_outils']} | "
+                     f"{x['erreurs']} | {x['indices']} |")
+    return l
+
+
+def _raisons(qs, par, etiquette=""):
+    l = []
     for q in qs:
         for bras in ("A", "B"):
             r = par.get((q["id"], bras))
             if r:
-                l.append(f"- {q['id']} {bras} ({r['verdict']}) : "
+                l.append(f"- {q['id']} {bras}{etiquette} ({r['verdict']}) : "
                          + r["raison"].replace("\n", " "))
-    l += ["", "## Intégrité", "",
-          f"Empreinte de fiches/ avant : `{donnees['empreinte_avant']}`, après : "
-          f"`{donnees['empreinte_apres']}` — "
-          + ("identiques, aucune fiche modifiée." if donnees["empreinte_avant"]
-             == donnees["empreinte_apres"] else "**DIFFÉRENTES**.")]
+    return l
+
+
+def _bascules(liste):
+    return ", ".join(f"{i} ({a} → {b})" for i, a, b in liste) or "aucune"
+
+
+def _rapport_plusieurs_passages(passages):
+    p1 = passages[0]
+    qs = p1["questions"]
+    for d in passages[1:]:
+        if [q["id"] for q in d["questions"]] != [q["id"] for q in qs]:
+            raise ValueError(f"passage {d.get('passage')} : questions différentes du passage 1")
+    nq = {c: sum(1 for q in qs if q["categorie"] == c) for c in ("fiche", "temoin")}
+    c = conclusion_des_passages(passages)
+    var = variance(passages)
+    num = [d.get("passage", 1) for d in passages]
+    l = _entete(p1, qs, nq, len(passages))
+    etat = (f"confirmée par les {len(passages)} passages" if c["confirmee"]
+            else "les passages divergent : " + ", ".join(
+                f"passage {n} « {d['conclusion']} »" for n, d in zip(num, c["decisions"])))
+    l += [f"## Conclusion : **{c['conclusion']}** les fiches ({etat})", "",
+          f"Règle posée avant le banc : garder si B gagne au moins {_nb(SEUIL_GAIN)} points "
+          f"sur les questions des fiches et ne perd pas plus de {_nb(PERTE_TEMOINS_MAX)} "
+          f"point sur les témoins. Avec plusieurs passages, « garder » exige que chaque "
+          f"passage, pris seul, satisfasse la règle (règle posée avant le passage 2). Mesuré :"]
+    for n, d in zip(num, c["decisions"]):
+        l.append(f"- passage {n} : gain {_nb(d['gain_fiches'])} point(s) sur les fiches, "
+                 f"écart {_nb(d['ecart_temoins'])} sur les témoins → {d['conclusion']} ;")
+    l[-1] = l[-1][:-2] + "."
+    l += ["", "## Scores (juste 1, partiel 0,5, faux 0)", "",
+          "| Bras | Passage | Fiches (/" + str(nq["fiche"]) + ") | Témoins (/"
+          + str(nq["temoin"]) + ") | Total (/" + str(len(qs)) + ") |",
+          "|---|---|---|---|---|"]
+    for b in ("A", "B"):
+        for p in var["passages"]:
+            s = p["scores"][b]
+            l.append(f"| {NOMS[b]} | {p['passage']} | {_nb(s['fiche'])} | "
+                     f"{_nb(s['temoin'])} | {_nb(s['total'])} |")
+    l += ["", "## Variance entre les passages", ""]
+    exclues = var["hors_bruit"]
+    if exclues:
+        l.append("Hors bruit (la source a changé entre les passages, une bascule n'y est pas "
+                 "du hasard) :")
+        for i, raison in sorted(exclues.items()):
+            l.append(f"- {i} : {raison}")
+        l.append("")
+    ref = var["passages"][0]
+    l += ["| Mesure | " + " | ".join(f"Passage {n}" for n in num) + " | Écart (dernier − 1er) |",
+          "|---|" + "---|" * (len(num) + 1)]
+
+    def ligne(nom, valeurs):
+        l.append(f"| {nom} | " + " | ".join(_nb(v) for v in valeurs)
+                 + f" | {_signe(valeurs[-1] - valeurs[0])} |")
+    for b in ("A", "B"):
+        for cat, nomcat in (("fiche", "fiches"), ("temoin", "témoins"), ("total", "total")):
+            ligne(f"Bras {b}, {nomcat}", [p["scores"][b][cat] for p in var["passages"]])
+    ligne("Gain B − A sur les fiches", [p["decision"]["gain_fiches"] for p in var["passages"]])
+    ligne("Écart B − A sur les témoins",
+          [p["decision"]["ecart_temoins"] for p in var["passages"]])
+    if exclues:
+        ligne("Gain B − A sur les fiches, hors bruit exclu",
+              [p["decision_hors_bruit"]["gain_fiches"] for p in var["passages"]])
+    l.append("")
+    for p in var["passages"][1:]:
+        for b in ("A", "B"):
+            n_bruit = len(p["bruit"][b])
+            l.append(f"- Bras {b}, passage {ref['passage']} → {p['passage']} : "
+                     f"{n_bruit} question(s) sur {len(qs) - len(exclues)} changent de verdict "
+                     f"(bruit) : {_bascules(p['bruit'][b])}"
+                     + (f" ; hors bruit : {_bascules(p['hors_bruit'][b])}" if exclues else "")
+                     + ".")
+    l += ["", "## Temps et tokens (somme des questions)", ""]
+    l += _table_temps([(f"passage {d.get('passage', 1)}", totaux(d["resultats"]))
+                       for d in passages])
+    l += _lecture(p1["jour"])
+    l += ["", "## Questions où les fiches changent le verdict", ""]
+    for d in passages:
+        ch = changements(d["resultats"])
+        l.append(f"- passage {d.get('passage', 1)} : "
+                 + (", ".join(f"{i} (A {v.get('A')} → B {v.get('B')})" for i, v in ch.items())
+                    or "aucune") + ".")
+    l += ["", "## Détail", "",
+          "| Question | Catégorie | " + " | ".join(f"A p{n} | B p{n}" for n in num)
+          + " | Source |",
+          "|---|---|" + "---|---|" * len(num) + "---|"]
+    vs = [verdicts(d) for d in passages]
+    for q in qs:
+        cellules = " | ".join(f"{v.get((q['id'], 'A'), '—')} | {v.get((q['id'], 'B'), '—')}"
+                              for v in vs)
+        l.append(f"| {q['id']} | {q['categorie']} | {cellules} | {q['source']} |")
+    l += ["", "## Raisons du juge", ""]
+    for d in passages:
+        par = {(r["id"], r["bras"]): r for r in d["resultats"]}
+        l += _raisons(qs, par, f" p{d.get('passage', 1)}")
+    l += ["", "## Intégrité", ""]
+    for d in passages:
+        l.append("- " + _integrite(d, f" (passage {d.get('passage', 1)})"))
     return "\n".join(l) + "\n"
 
 
@@ -363,12 +571,24 @@ def main(argv=None):
     p.add_argument("--questions", help="ids séparés par des virgules")
     p.add_argument("--jour", default=datetime.date.today().isoformat())
     p.add_argument("--graine", type=int, default=7, help="ordre de passage au juge")
+    p.add_argument("--passage", type=int, default=1, help="numéro du passage du jour")
+    p.add_argument("--hors-bruit", action="append", default=[], metavar="ID=RAISON",
+                   help="question dont la source a changé depuis le passage précédent")
     p.add_argument("--depuis", help="résultats json existants : rapport seul")
     a = p.parse_args(argv)
 
     if a.depuis:
         donnees = json.loads(Path(a.depuis).read_text(encoding="utf-8"))
+        a.passage = donnees.get("passage", 1)
     else:
+        sortie = fichier_resultats(a.jour, a.passage)
+        if sortie.exists():
+            raise SystemExit(f"{sortie.relative_to(RACINE)} existe déjà : choisir un autre "
+                             "--passage")
+        exclues = {}
+        for x in a.hors_bruit:
+            i, _, raison = x.partition("=")
+            exclues[i.strip()] = raison.strip() or "source modifiée entre les passages"
         questions = charger_questions(ids=a.questions.split(",") if a.questions else None)
         debut = time.monotonic()
         res, avant, apres = jouer(questions, a.modele, a.juge, a.paralleles, a.graine)
@@ -376,19 +596,27 @@ def main(argv=None):
                    "duree_banc_s": round(time.monotonic() - debut),
                    "empreinte_avant": avant, "empreinte_apres": apres,
                    "questions": questions, "resultats": res}
-        sortie = BANC / "resultats" / f"{a.jour}.json"
+        if a.passage != 1:
+            donnees = {"passage": a.passage, **donnees}
+        if exclues:
+            donnees["hors_bruit"] = exclues
         sortie.parent.mkdir(exist_ok=True)
         sortie.write_text(json.dumps(donnees, ensure_ascii=False, indent=2) + "\n",
                           encoding="utf-8")
         print(f"résultats : {sortie.relative_to(RACINE)}")
-    texte = rapport(donnees)
+    passages = passages_du_jour(donnees["jour"]) or [donnees]
+    texte = rapport(passages)
     cible = BANC / "rapports" / f"{donnees['jour']}.md"
     cible.parent.mkdir(exist_ok=True)
     cible.write_text(texte, encoding="utf-8")
     print(f"rapport : {cible.relative_to(RACINE)}")
     d = decision(scores(donnees["resultats"], donnees["questions"]))
-    print(f"conclusion : {d['conclusion']} (gain fiches {d['gain_fiches']:g}, "
+    print(f"passage {a.passage} : {d['conclusion']} (gain fiches {d['gain_fiches']:g}, "
           f"écart témoins {d['ecart_temoins']:g})")
+    if len(passages) > 1:
+        c = conclusion_des_passages(passages)
+        print(f"conclusion des {len(passages)} passages : {c['conclusion']}"
+              + ("" if c["confirmee"] else " (passages divergents)"))
     if donnees["empreinte_avant"] != donnees["empreinte_apres"]:
         print("ÉCHEC : fiches/ a changé pendant le banc", file=sys.stderr)
         return 2
