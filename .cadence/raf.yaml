@@ -128,7 +128,9 @@ lots:
     finished: 2026-11-22
   - id: L15
     title: "Tri des fiches (D-1, décision de Sylvain du 22-11 après L7/L14) : garder les fiches de faits vécus et de versions, retirer celles qui résument une doc publique"
-    status: doing
+    status: done
     estimate: 1
     created: 2026-11-22
     started: 2026-11-22
+    review: { date: 2026-11-22, verdict: "conforme (lead) : 33/134 retirées (32 symbologie lecture de normes, TimescaleDB), 93 vécu + 8 version gardées dont 16 mixtes, tableau docs/tri-2026-11-22.md, banc gardé rejouable (Q14 remplacée), test de non-retour ; 117 tests", commit: 19855bae4690868bc41f72192f5df6c95920bec5 }
+    finished: 2026-11-22

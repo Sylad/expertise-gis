@@ -2,8 +2,8 @@
   "id": "D-1",
   "texte": "c'est bon on a le droit de lire nos depot eprso, on el fait déja pour cadence, meerkat etc...",
   "date": "2026-11-16",
-  "etat": "ouverte",
-  "preuve": "",
+  "etat": "livrée",
+  "preuve": "L1–L7, L14, L15 livrés ; décision du 22-11 appliquée en 19855ba (python3 -m unittest discover -s tests : 117 OK)",
   "precisions": [
     {
       "date": "2026-11-16",
@@ -32,6 +32,10 @@
     {
       "date": "2026-11-22",
       "texte": "L7/L14 : banc de 20 questions, gain des fiches +2,5 puis +1,5 (seuil 2), bruit du même ordre ; gain stable seulement sur les faits vécus et les versions récentes. Décision de Sylvain le 22-11 : « garde celles des faits vécus et des versions » — les fiches qui résument une doc publique sont retirées (lot L15)."
+    },
+    {
+      "date": "2026-11-22",
+      "texte": "L15 livré (19855ba) : 33 fiches sur 134 retirées (32 de symbologie, lectures de normes publiques, et TimescaleDB), 101 gardées (93 vécu dont 16 mixtes, 8 version), tableau docs/tri-2026-11-22.md ; banc rejouable (Q14 remplacée), 117 tests OK."
     }
   ],
   "lots": [
