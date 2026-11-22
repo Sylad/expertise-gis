@@ -58,9 +58,12 @@ lots:
     finished: 2026-11-19
   - id: L7
     title: "Banc : 20 questions à réponse connue, session sans puis avec les fiches ; garder les fiches seulement si elles font gagner (D-1)"
-    status: todo
+    status: done
     estimate: 0.5
     created: 2026-11-16
+    started: 2026-11-22
+    review: { date: 2026-11-22, verdict: "conforme (lead) : banc rejouable (banc.py + 20 questions sourcées), bras isolés, juge aveugle, 14 tests ; correctif de porte dans un worktree sans test affaibli. Verdict : garder les fiches (B 19,5 contre A 16,5 ; +2,5 sur 15 pour un seuil de 2), un seul passage", commit: 0f97114e16e1c5e7b4dee6c748f6801f78649a0f }
+    finished: 2026-11-22
   - id: L8
     title: "Mots de symbologie du bloc references: : « front » / « fronts » déclenchent le mode complet sur toute demande « frontend » — les remplacer par des expressions (front froid, front chaud, front occlus…) ; vu par la revue 2 de L5"
     status: done
@@ -115,3 +118,8 @@ lots:
     started: 2026-11-19
     review: { date: 2026-11-19, verdict: "conforme : citations du pro mot pour mot, ajouts marqués en déduction, D-1.json même contenu à 2 espaces, hook commit-msg refuse un terme privé (test) ; 96 tests verts ; note : .cadence/carte.md:146 périmée sur D-1.json", commit: 393572b68325ec66a4172806a7828596e55b576d }
     finished: 2026-11-19
+  - id: L14
+    title: "Fiche openlayers/web-mercator-extent-de-vue-bloque-le-glissement : « zoom 2 (monde de 2048 px) » faux avec tuiles 256 px (1024 px) — corriger ; puis rejouer le banc L7 une seconde fois pour mesurer la variance et confirmer « garder » (D-1)"
+    status: todo
+    estimate: 1
+    created: 2026-11-22
