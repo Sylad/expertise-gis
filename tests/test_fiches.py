@@ -44,6 +44,18 @@ SLUG = re.compile(r"^[a-z0-9]+(?:-[a-z0-9]+)*\.md$")
 DATE = re.compile(r"\b20\d\d-\d\d-\d\d\b")
 
 
+def termes_du_depot(env=None):
+    """Liste du dépôt, par la même règle que le hook commit-msg : la racine, puis,
+    dans un worktree sans .termes-prives, celle du clone principal."""
+    import importlib.machinery
+    import importlib.util
+    chargeur = importlib.machinery.SourceFileLoader("commit_msg", str(RACINE / "hooks" / "commit-msg"))
+    spec = importlib.util.spec_from_loader("commit_msg", chargeur)
+    hook = importlib.util.module_from_spec(spec)
+    chargeur.exec_module(hook)
+    return hook.liste_du_depot(os.environ if env is None else env, RACINE)
+
+
 def termes_prives(racine=RACINE, env=None):
     """Liste des termes privés : fichier .termes-prives puis variable d'env."""
     env = os.environ if env is None else env
@@ -472,7 +484,7 @@ class TestFiches(unittest.TestCase):
                 self.assertEqual(icone, attendu, "icône de l'index ≠ statut de la fiche")
 
     def test_aucun_terme_interdit(self):
-        termes = termes_prives()
+        termes = termes_du_depot()
         self.assertTrue(termes, MESSAGE_SANS_LISTE)
         for chemin in fichiers_suivis():
             texte = (RACINE / chemin).read_bytes().decode("utf-8", "replace").lower()

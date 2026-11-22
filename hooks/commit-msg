@@ -52,25 +52,35 @@ def termes_trouves(message, termes):
     return [t for t in termes if t.lower() in bas]
 
 
-def git(*args):
-    sortie = subprocess.run(["git", *args], capture_output=True, text=True)
+def git(*args, cwd=None):
+    env = None
+    if cwd is not None:
+        # Un dossier nommé prime sur un GIT_DIR hérité (suite lancée depuis un hook).
+        env = {k: v for k, v in os.environ.items()
+               if k not in ("GIT_DIR", "GIT_WORK_TREE", "GIT_INDEX_FILE", "GIT_COMMON_DIR")}
+    sortie = subprocess.run(["git", *args], cwd=cwd, env=env, capture_output=True, text=True)
     return sortie.stdout.strip() if sortie.returncode == 0 else ""
 
 
-def racines():
-    """Racine du worktree courant, puis celle du clone principal."""
+def racines(depart=None):
+    """Racine du worktree de `depart` (défaut : dossier courant), puis celle du clone principal."""
     vues = []
-    haut = git("rev-parse", "--show-toplevel")
-    vues.append(Path(haut) if haut else Path.cwd())
-    commun = git("rev-parse", "--path-format=absolute", "--git-common-dir")
+    haut = git("rev-parse", "--show-toplevel", cwd=depart)
+    vues.append(Path(haut) if haut else Path(depart or Path.cwd()))
+    commun = git("rev-parse", "--path-format=absolute", "--git-common-dir", cwd=depart)
     if commun and Path(commun).name == ".git":
         vues.append(Path(commun).parent)
     return vues
 
 
-def liste_du_depot(env):
+def liste_du_depot(env, depart=None):
+    """Liste du dépôt de `depart` ; un worktree sans .termes-prives lit celle du clone principal.
+
+    Partagée par le hook et par les tests (test_fiches, test_messages_de_commit) :
+    une seule règle pour trouver la liste.
+    """
     termes = termes_prives(Path("/nonexistent"), env)
-    for racine in racines():
+    for racine in racines(depart):
         if (racine / ".termes-prives").exists():
             return termes_prives(racine, env)
     return termes

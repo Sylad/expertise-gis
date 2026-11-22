@@ -141,6 +141,12 @@ class TestCommitRefuseDansUnDepot(unittest.TestCase):
             self.assertEqual(pose.returncode, 0, pose.stderr)
             self.git(depot, "worktree", "add", "-q", str(arbre), env=env)
             self.assertFalse((arbre / ".termes-prives").exists())
+            # Même règle pour les tests de la porte (liste_du_depot avec un dossier de départ).
+            hook = charger_hook()
+            self.assertEqual(hook.liste_du_depot({}, arbre), [TERME])
+            (depot / ".termes-prives").rename(depot / "ailleurs")
+            self.assertEqual(hook.liste_du_depot({}, arbre), [], "liste inventée sans fichier")
+            (depot / "ailleurs").rename(depot / ".termes-prives")
             refus = self.git(arbre, "commit", "-q", "--allow-empty", "-m",
                              f"plan: L1 ({TERME})", env=env)
             self.assertNotEqual(refus.returncode, 0, "commit privé accepté dans le worktree")
@@ -170,7 +176,7 @@ class TestCommitRefuseDansUnDepot(unittest.TestCase):
 class TestHistorique(unittest.TestCase):
     def test_aucun_terme_prive_dans_les_messages_de_commit(self):
         hook = charger_hook()
-        termes = hook.termes_prives(RACINE, os.environ)
+        termes = hook.liste_du_depot(os.environ, RACINE)
         self.assertTrue(termes, hook.MESSAGE_SANS_LISTE)
         sortie = subprocess.run(["git", "log", "--format=%H%x00%B%x01"], cwd=RACINE,
                                 capture_output=True, text=True, check=True).stdout
