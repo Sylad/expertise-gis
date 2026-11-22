@@ -1,6 +1,6 @@
 ---
 name: fiches-gis
-description: Trouve et sert les fiches d'expertise-gis — pièges prouvés de GeoServer, GeoTools, GeoWebCache, PostGIS, SLD, OpenLayers, MapLibre, symbologie OACI/OMM (SIGWX, fronts, modèle de station, SIGMET), montées de version (Angular, TypeScript, Node, NestJS, GeoServer) et les 13 invariants d'un écran avec carte — et écrit le bloc « references: » prêt à copier dans le cadence.yaml d'un projet. À utiliser AVANT de diagnostiquer un symptôme de carte (image vide ou fausse, erreur WMS, TIME faux, capabilities lentes, style ignoré, objets mal placés, légende fausse, barbules ou fronts mal dessinés), et quand on demande « ajoute les références GIS au cadence.yaml », « quelles fiches pour ce projet ».
+description: Trouve et sert les fiches d'expertise-gis — pièges prouvés de GeoServer, GeoTools, GeoWebCache, PostGIS, SLD, OpenLayers, MapLibre, symbologie OACI/OMM (centres de pression, SIGWX au style WAFC 2025), montées de version (Angular, TypeScript, Node, NestJS, GeoServer) et les 13 invariants d'un écran avec carte — et écrit le bloc « references: » prêt à copier dans le cadence.yaml d'un projet. À utiliser AVANT de diagnostiquer un symptôme de carte (image vide ou fausse, erreur WMS, TIME faux, capabilities lentes, style ignoré, objets mal placés, légende fausse, barbules ou fronts mal dessinés), et quand on demande « ajoute les références GIS au cadence.yaml », « quelles fiches pour ce projet ».
 ---
 
 # fiches-gis

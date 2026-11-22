@@ -46,8 +46,9 @@ OpenLayers non vérifié.
 - vécu 2026-09-10 (MapLibre GL JS 5.24, modèle de station sur deux réseaux d'observation, puis
   navires et bouées le 2026-09-14 ; test unitaire des filtres des couches du modèle).
 - https://maplibre.org/maplibre-style-spec/layers/#icon-allow-overlap
-- WMO-No. 306 Vol. I.1 (2019), Attachment IV (disposition du modèle de station) ; fiches
-  [station](../symbologie/station/pression-en-haut-a-droite-du-cercle-mslp-pas-qnh.md).
+- WMO-No. 306 Vol. I.1 (2019), Attachment IV § 1 (disposition du modèle de station) ; texte
+  identique au Manuel du GDPFS, appendice II-4 :
+  https://old.wmo.int/extranet/pages/prog/www/ISS/Meetings/IPET-DRMM_Beijing2015/Documents/IPET-DRMM-III_Doc11-5_GDPFS_Manual_Appendix_II-4.pdf
 
 ## Statut
 prouvé

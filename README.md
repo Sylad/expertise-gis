@@ -4,6 +4,8 @@ Savoir générique et prouvé sur les outils de carte (GeoServer, GeoTools, Post
 
 Une fiche par piège : symptôme, cause, détection, geste, version, source. Rien de propre à un projet, un client ou un employeur.
 
+Depuis le 2026-11-22 (L15), seules restent les fiches de **faits vécus** et de **versions** ; les résumés de documentation ou de norme publique ont été retirés, faute de gain mesuré au banc. Le tri, fiche par fiche, est dans [`docs/tri-2026-11-22.md`](docs/tri-2026-11-22.md).
+
 ## Contenu
 
 - `fiches/<domaine>/<slug>.md` — les fiches (`geoserver`, `postgis`, `sld`, `openlayers`, `maplibre`, `angular`, `typescript`, `nodejs`, `nestjs`…, et `symbologie/<sous-domaine>/` pour la symbologie OACI/OMM), indexées par symptôme dans [`fiches/README.md`](fiches/README.md).

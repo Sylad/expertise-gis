@@ -1,7 +1,7 @@
 {
   "version": 1,
   "date": "2026-11-22",
-  "note": "Banc L7 : 15 questions tirées des fiches (catégorie « fiche », la source est la fiche) et 5 questions témoins hors fiches (catégorie « temoin », source officielle). La question ne cite jamais la fiche ; « attendu » liste les points qu'une réponse juste doit contenir, lus par le juge seulement.",
+  "note": "Banc L7 : 15 questions tirées des fiches (catégorie « fiche », la source est la fiche) et 5 questions témoins hors fiches (catégorie « temoin », source officielle). La question ne cite jamais la fiche ; « attendu » liste les points qu'une réponse juste doit contenir, lus par le juge seulement. Q14 remplacée le 2026-11-22 (L15) : sa fiche (isobares 1 000 hPa, règle de norme publique) a été retirée ; la nouvelle question vient d'une fiche gardée du même domaine. Les résultats du 2026-11-22 gardent l'ancienne question.",
   "questions": [
     {
       "id": "Q01",
@@ -111,9 +111,9 @@
       "id": "Q14",
       "categorie": "fiche",
       "domaine": "symbologie",
-      "question": "Une carte de pression au niveau de la mer trace ses isobares tous les 4 hPa à partir du minimum du champ (1 002, 1 006, 1 010…). Est-ce conforme à la norme OMM de représentation graphique, et sinon quelle règle s'applique ?",
-      "attendu": "Non. WMO-No. 306, Attachment IV, § 4.1.2 : isobares à intervalles de 4 ou 5 hPa (ou multiples / sous-multiples selon l'échelle) et, quel que soit l'intervalle, l'isobare 1 000 hPa doit toujours appartenir à la série (série 996, 1 000, 1 004…). Une série calée sur le minimum glisse d'une échéance à l'autre.",
-      "source": "fiches/symbologie/fronts-et-centres/isobares-1000-hpa-dans-la-serie.md"
+      "question": "Une détection automatique des centres sur un champ de pression réduite au niveau de la mer marque des dizaines de dépressions (L) et presque aucun anticyclone (H), alors que le champ montre des anticyclones nets. Le critère appliqué, un écart de 4 hPa (l'intervalle des isobares) des deux côtés, est présenté comme « conforme OMM ». Est-ce le cas, quelle est la cause, et que faire ?",
+      "attendu": "Non : aucun texte normatif (WMO-No. 306 Att. IV § 4.1.2–4.1.3, WMO-No. 49 Vol. II partie IV § 4.3.4) ne dit quand un extremum devient un centre — ni seuil de proéminence, ni rayon, ni isobare fermée obligatoire ; l'intervalle des isobares n'est pas un seuil. Le même seuil appliqué aux anticyclones (plats, gradients faibles) qu'aux dépressions (creuses) fait disparaître les H. Écrire le critère comme un choix documenté (pas « conforme OMM »), avec des paramètres distincts pour H et L mesurés sur des champs réels (proéminence au-dessus de la plus haute isobare fermée), et ne pas marquer un centre dont l'isobare ne se referme pas dans le domaine affiché.",
+      "source": "fiches/symbologie/fronts-et-centres/centre-de-pression-aucun-seuil-normalise.md"
     },
     {
       "id": "Q15",

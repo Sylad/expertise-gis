@@ -58,7 +58,7 @@ DOMAINES = {
     ),
     "postgis": (
         "fiches/postgis",
-        "PostgreSQL / PostGIS / TimescaleDB : schémas, séquences, index, migrations",
+        "PostgreSQL / PostGIS : schémas, séquences, index, migrations",
         ["postgis", "postgresql", "postgres", "timescaledb", "timescale"],
     ),
     "sld": (
@@ -79,8 +79,8 @@ DOMAINES = {
     ),
     "symbologie": (
         "fiches/symbologie",
-        "Symbologie normalisée OACI / OMM : cartes SIGWX, fronts et centres, modèle de station, "
-        "SIGMET et zones d'avis (norme, paragraphe, page et figure cités)",
+        "Symbologie OACI / OMM : centres de pression (seuil de détection hors norme), "
+        "SIGWX au style WAFC 2025 (norme, paragraphe, page et figure cités)",
         ["sigwx", "temsi", "sigmet", "airmet", "gamet", "barbule", "barbules", "symbologie", "modèle de station",
          # « front » seul attraperait « front-end » : des expressions seulement (revue L5).
          "front froid", "fronts froids", "front chaud", "fronts chauds", "front occlus", "fronts occlus",

@@ -180,8 +180,8 @@ class TestChercher(unittest.TestCase):
                 self.assertIn(attendu, trouvees[:3], trouvees)
 
     def test_accents_ignores(self):
-        avec = [f["relatif"] for f in F.chercher(RACINE, ["hémisphère"])]
-        sans = [f["relatif"] for f in F.chercher(RACINE, ["hemisphere"])]
+        avec = [f["relatif"] for f in F.chercher(RACINE, ["réplica"])]
+        sans = [f["relatif"] for f in F.chercher(RACINE, ["replica"])]
         self.assertTrue(avec)
         self.assertEqual(avec, sans)
 
