@@ -16,6 +16,12 @@ Une fiche par piège : symptôme, cause, détection, geste, version, source. Rie
 - `tests/test_fiches.py` — vérifie chaque fiche (sections, statut, source, liens, index) et l'absence de termes privés dans tous les fichiers suivis.
 - `tests/test_plugin.py` — vérifie les manifestes du plugin, le skill, la recherche par symptôme et le bloc `references:`, lu par le code de `cadence run` (`aiguiller`) et de `cadence ref` (`referencesDir`) de la copie en service (`~/.local/share/cadence/service`, sinon `CADENCE_RACINE` ou un dépôt voisin) quand Node est présent.
 - `hooks/commit-msg` et `hooks/installer.sh` — refusent un message de commit qui contient un terme privé ; `tests/test_messages_de_commit.py` le prouve sur un vrai `git commit` et relit tout l'historique.
+- `banc/` — le banc qui dit si les fiches font gagner : 20 questions à réponse connue
+  (`questions.json`, 15 tirées des fiches, 5 témoins hors fiches), deux bras `claude -p`
+  (même modèle, même consigne ; A sans le dépôt, B avec une copie de `fiches/`), un juge
+  aveugle, et le rapport daté (`rapports/`, résultats bruts dans `resultats/`, lecture
+  humaine dans `lectures/`). Rejouer : `python3 banc/banc.py` (≈ 2 min 30) ; rapport seul :
+  `python3 banc/banc.py --depuis banc/resultats/<jour>.json`. Vérifié par `tests/test_banc.py`.
 - `tests/test_ecrans_carte.py` — vérifie les 13 invariants et les règles sourcées d'`ecrans-carte/`, et fait tourner les gabarits (Python, et JavaScript par `node --test` si Node est présent).
 
 ```bash

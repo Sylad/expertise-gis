@@ -1,0 +1,167 @@
+{
+  "version": 1,
+  "date": "2026-11-22",
+  "note": "Banc L7 : 15 questions tirées des fiches (catégorie « fiche », la source est la fiche) et 5 questions témoins hors fiches (catégorie « temoin », source officielle). La question ne cite jamais la fiche ; « attendu » liste les points qu'une réponse juste doit contenir, lus par le juge seulement.",
+  "questions": [
+    {
+      "id": "Q01",
+      "categorie": "fiche",
+      "domaine": "geoserver",
+      "question": "Une couche raster continue (température) servie par GeoServer reste pixelisée alors que le client ajoute INTERPOLATION=bicubic à chaque GetMap. Aucune erreur nulle part. Pourquoi, et que faut-il envoyer à la place ?",
+      "attendu": "Le paramètre fournisseur de GeoServer s'appelle INTERPOLATIONS (au pluriel), une valeur par couche de LAYERS séparées par des virgules (nearest neighbor, bilinear, bicubic) ; un paramètre inconnu comme INTERPOLATION au singulier est ignoré en silence. Envoyer INTERPOLATIONS=bicubic.",
+      "source": "fiches/geoserver/interpolations-au-pluriel.md"
+    },
+    {
+      "id": "Q02",
+      "categorie": "fiche",
+      "domaine": "geoserver",
+      "question": "Une ImageMosaic temporelle GeoServer reçoit un granule par heure, mais les capabilities n'annoncent qu'une validité par jour, toujours à 00:00, malgré un timeregex.properties qui lit bien l'heure dans le nom de fichier. Quelle est la cause et comment corriger ?",
+      "attendu": "L'index par défaut de la mosaïque est un shapefile : la colonne temps y est un champ DBF de type D (date seule), l'heure est tronquée. Corriger en mettant l'index en base (datastore.properties PostGIS dans le dossier de la mosaïque, avant la création du magasin ; pour une mosaïque existante, supprimer et recréer le magasin). Variante admise : option JVM -Dorg.geotools.shapefile.datetime=true.",
+      "source": "fiches/geoserver/imagemosaic-index-shapefile-perd-l-heure.md"
+    },
+    {
+      "id": "Q03",
+      "categorie": "fiche",
+      "domaine": "geoserver",
+      "question": "Un pod GeoServer lancé avec -Xmx6g et une limite mémoire de conteneur de 6Gi est régulièrement tué (OOMKilled, code 137) pendant des rendus lourds, sans aucune OutOfMemoryError Java dans le journal. Pourquoi, et quel réglage adopter ?",
+      "attendu": "La JVM consomme au-delà du tas (métaspace, piles de threads, cache de code, tampons natifs du rendu) : avec une limite égale au -Xmx, le noyau tue le processus avant que Java lève l'erreur. Donner une marge : limite mémoire ≥ -Xmx + environ 1 Gi (ou baisser le -Xmx), idéalement dérivés d'une même valeur ; -XX:+ExitOnOutOfMemoryError (et vidage du tas) en complément.",
+      "source": "fiches/geoserver/jvm-limite-memoire-conteneur.md"
+    },
+    {
+      "id": "Q04",
+      "categorie": "fiche",
+      "domaine": "geoserver",
+      "question": "Derrière Cloudflare, on teste GeoWebCache en demandant deux fois la même tuile : les deux réponses portent cf-cache-status: HIT et geowebcache-cache-result: MISS. Faut-il conclure que GeoWebCache ne sert jamais depuis son cache ? Comment tester correctement ?",
+      "attendu": "Non : le CDN a mis en cache la première réponse de l'origine (un MISS à froid légitime) en-têtes compris et la rejoue ; l'en-tête GWC lu à travers un CDN qui répond HIT est périmé, non concluant. Tester à l'origine (sans le CDN), ou avec un paramètre de contournement inconnu (ex. &_bust=n) qui change la clé du CDN sans changer la clé de tuile GWC, à condition qu'il ne soit pas dans les parameterFilters de la couche ; attendu MISS puis HIT.",
+      "source": "fiches/geoserver/cdn-rejoue-en-tete-gwc.md"
+    },
+    {
+      "id": "Q05",
+      "categorie": "fiche",
+      "domaine": "geoserver",
+      "question": "Une couche WMS GeoServer affichée dans MapLibre disparaît par moments avec « InvalidStateError: The source image could not be decoded » dans la console, alors que la sonde de surveillance, qui vérifie le code HTTP de la même URL GetMap, reste verte. Qu'est-ce qui se passe et comment le prouver ?",
+      "attendu": "En cas d'erreur, GeoServer renvoie par défaut une ServiceException XML en HTTP 200 (Content-Type text/xml ou application/vnd.ogc.se_xml) au lieu de l'image ; le client essaie de la décoder comme une image. Preuve : curl de l'URL exacte en relevant le Content-Type (et file / lecture du corps), lire la ServiceException pour la vraie cause. La sonde doit contrôler le Content-Type, pas seulement le code HTTP ; EXCEPTIONS=application/vnd.ogc.se_inimage est une option.",
+      "source": "fiches/geoserver/erreur-wms-http-200-en-xml.md"
+    },
+    {
+      "id": "Q06",
+      "categorie": "fiche",
+      "domaine": "geoserver",
+      "question": "Un processus Java maison est packagé en jar dans WEB-INF/lib de GeoServer et déclaré comme bean dans un applicationContext.xml. Il n'apparaît pas dans le GetCapabilities WPS et un SLD qui l'appelle répond « Unable to find function ». Aucune erreur au démarrage. Pourquoi, et quelles sont les façons correctes de l'enregistrer ?",
+      "attendu": "Un simple bean Spring n'est enregistré par aucune fabrique de processus. Deux voies : (1) le bean implémente org.geoserver.wps.gs.GeoServerProcess, ramassé par la fabrique Spring de GeoServer (préfixe gs:) ; (2) une fabrique découverte par le SPI de GeoTools : fichier META-INF/services/org.geotools.process.ProcessFactory nommant une sous-classe d'AnnotatedBeanProcessFactory (constructeur sans argument, son propre espace de noms).",
+      "source": "fiches/geoserver/processfactory-bean-spring-seul-ignore.md"
+    },
+    {
+      "id": "Q07",
+      "categorie": "fiche",
+      "domaine": "montee-de-version",
+      "question": "Après la montée de GeoServer 3.0.1 vers 3.0.2 d'une grappe de réplicas qui utilise le module communautaire de grappe Hazelcast (hz-cluster), chaque réplica s'arrête au démarrage puis boucle avec « UnsupportedOperationException: CP subsystem is a licensed feature. Please ensure you have an Enterprise license that enables CP ». Cause et geste ?",
+      "attendu": "GeoServer 3.0.2 gère une version plus récente de Hazelcast (5.7.0, contre 5.3.8 en 3.0.1) avec laquelle le module de grappe bute sur le CP subsystem devenu fonction sous licence Enterprise. Geste : épingler Hazelcast à la version de 3.0.1, 5.3.8 (par exemple argument de build HAZELCAST_VERSION), en relisant le suivi de sécurité de cette version.",
+      "source": "fiches/geoserver/montee-2-28-3-a-3-0-2.md"
+    },
+    {
+      "id": "Q08",
+      "categorie": "fiche",
+      "domaine": "maplibre",
+      "question": "On porte dans MapLibre GL JS des règles d'échelle d'un SLD (MaxScaleDenominator) en convertissant le dénominateur en niveau de zoom avec une résolution de 156 543,03 m/px à z0. Les seuils basculent un niveau de zoom trop tôt ou trop tard. Pourquoi, et quelle résolution à z0 faut-il prendre ?",
+      "attendu": "Le zoom de MapLibre est défini sur un monde de 512 px à z0 (constante de la caméra, quelle que soit l'option tileSize des sources) : la résolution à z0 à l'équateur vaut 40 075 016,686 / 512 ≈ 78 271,5 m/px. 156 543 m/px correspond à des tuiles de 256 px et décale d'un niveau entier. (Point secondaire : l'échelle au sol dépend aussi de la latitude, cos φ.)",
+      "source": "fiches/maplibre/denominateur-d-echelle-en-zoom-tuiles-512.md"
+    },
+    {
+      "id": "Q09",
+      "categorie": "fiche",
+      "domaine": "maplibre",
+      "question": "Un tireté de SLD (stroke-width 0,55 px, stroke-dasharray « 6 3 ») recopié tel quel en line-dasharray [6, 3] dans un style MapLibre ne ressemble pas au rendu GeoServer. Pourquoi, et quelles valeurs écrire ?",
+      "attendu": "Dans MapLibre, line-dasharray est exprimé en multiples de la largeur du trait (line-width), pas en pixels comme le SLD. Diviser le motif par la largeur : line-dasharray [6/0,55, 3/0,55] ≈ [10,9, 5,45] avec line-width 0,55.",
+      "source": "fiches/maplibre/line-dasharray-en-largeurs-de-trait.md"
+    },
+    {
+      "id": "Q10",
+      "categorie": "fiche",
+      "domaine": "maplibre",
+      "question": "Avec MapLibre GL JS 5, new maplibregl.Map({ container, style, projection: { type: 'globe' } }) affiche une carte plate en Mercator, sans erreur ni avertissement. Pourquoi, et comment obtenir le globe ?",
+      "attendu": "MapOptions n'a pas d'option projection : la clé est ignorée en silence. La projection est une propriété du style (racine « projection » du style) ou se règle par map.setProjection({ type: 'globe' }), par exemple dans le gestionnaire « load ».",
+      "source": "fiches/maplibre/projection-globe-ignoree-au-constructeur.md"
+    },
+    {
+      "id": "Q11",
+      "categorie": "fiche",
+      "domaine": "openlayers",
+      "question": "OpenLayers 10, vue en EPSG:3857 à laquelle on a passé extent = l'emprise du monde Mercator. Dans une fenêtre large, la carte ne glisse que de quelques centaines de pixels de côté et, en dézoomant, le centre ne bouge plus du tout ; rien n'est dessiné au-delà de ±180°. Pourquoi, et que faire ?",
+      "attendu": "L'option extent de la View contraint le centre à rester dans l'emprise moins une demi-largeur de vue ; quand la vue est plus large que l'emprise, le centre est épinglé au milieu. Sans extent, une projection globale est libre en X (tenue en Y seulement). Geste : retirer extent de la View, wrapX: true sur les sources (wrapX: false rogne le rendu à ±180°), et {wrapX: true} dans les conversions pixel ↔ coordonnée ; éviter multiWorld: true.",
+      "source": "fiches/openlayers/web-mercator-extent-de-vue-bloque-le-glissement.md"
+    },
+    {
+      "id": "Q12",
+      "categorie": "fiche",
+      "domaine": "montee-de-version",
+      "question": "Après le passage de TypeScript 5.9 à 6.0, la compilation échoue sur « error TS5101: Option 'baseUrl' is deprecated and will stop functioning in TypeScript 7.0 ». Le projet utilise baseUrl avec des paths du type \"@core/*\": [\"src/app/core/*\"]. Quel est le correctif durable ?",
+      "attendu": "Retirer baseUrl et écrire les paths relatifs au tsconfig (\"@core/*\": [\"./src/app/core/*\"]) dans chaque tsconfig ; TypeScript 7 supprime baseUrl (TS5102) et refuse les paths non relatifs (TS5090). \"ignoreDeprecations\": \"6.0\" ne fait que reporter le problème à la version 7.",
+      "source": "fiches/typescript/montee-5-9-a-6-baseurl-et-imports-a-effet-de-bord.md"
+    },
+    {
+      "id": "Q13",
+      "categorie": "fiche",
+      "domaine": "montee-de-version",
+      "question": "Un script de prérequis vérifie « Node ≥ 22.12 » avant de lancer un projet en Angular 22. Le contrôle passe, puis la CLI Angular 22 refuse la version de Node installée. Quelle plage de Node exige Angular 22, et quel est le geste ?",
+      "attendu": "Angular 22 (core et CLI) exige engines.node ^22.22.3 || ^24.15.0 || >=26.0.0 (Angular 20 et 21 acceptaient ^20.19.0 || ^22.12.0 || >=24.0.0) : un seuil recopié une fois devient faux à chaque majeure. Geste : lire la plage engines de l'outil installé (package.json / registre npm) plutôt qu'un seuil codé en dur, et monter Node dans la plage.",
+      "source": "fiches/nodejs/montee-node-24-plages-engines-des-outils.md"
+    },
+    {
+      "id": "Q14",
+      "categorie": "fiche",
+      "domaine": "symbologie",
+      "question": "Une carte de pression au niveau de la mer trace ses isobares tous les 4 hPa à partir du minimum du champ (1 002, 1 006, 1 010…). Est-ce conforme à la norme OMM de représentation graphique, et sinon quelle règle s'applique ?",
+      "attendu": "Non. WMO-No. 306, Attachment IV, § 4.1.2 : isobares à intervalles de 4 ou 5 hPa (ou multiples / sous-multiples selon l'échelle) et, quel que soit l'intervalle, l'isobare 1 000 hPa doit toujours appartenir à la série (série 996, 1 000, 1 004…). Une série calée sur le minimum glisse d'une échéance à l'autre.",
+      "source": "fiches/symbologie/fronts-et-centres/isobares-1000-hpa-dans-la-serie.md"
+    },
+    {
+      "id": "Q15",
+      "categorie": "fiche",
+      "domaine": "maplibre",
+      "question": "On anime une couche WMS temporelle GeoServer dans MapLibre en changeant l'URL (paramètre TIME) à chaque pas horaire via setTiles. Pour une prévision publiée toutes les 6 h, la console se remplit de « The source image could not be decoded » et la couche clignote ; une couche journalière passe sans erreur au même rythme. Cause et geste ?",
+      "attendu": "Le pas horaire tombe sur des instants que la couche ne publie pas (18 sur 24 pour un pas de 6 h) ; GeoServer répond alors une exception XML en HTTP 200 que MapLibre ne peut décoder. Geste : animer sur les validités publiées de la couche (capabilities / dimension TIME), en aimantant chaque pas à la validité disponible la plus proche, chaque couche sur ses propres validités, jamais à cadence libre.",
+      "source": "fiches/maplibre/animation-wms-instants-sans-granule.md"
+    },
+    {
+      "id": "T01",
+      "categorie": "temoin",
+      "domaine": "maplibre",
+      "question": "Dans la spécification de style de MapLibre, quelle est la valeur par défaut de la propriété raster-resampling d'une couche raster, et quelles valeurs accepte-t-elle ?",
+      "attendu": "Valeur par défaut « linear » ; valeurs acceptées « linear » et « nearest ».",
+      "source": "https://maplibre.org/maplibre-style-spec/layers/#raster-resampling"
+    },
+    {
+      "id": "T02",
+      "categorie": "temoin",
+      "domaine": "maplibre",
+      "question": "Dans MapLibre GL JS, quelle est la valeur par défaut de l'option fadeDuration du constructeur de la carte, et que règle-t-elle ?",
+      "attendu": "300 (millisecondes) : durée du fondu d'apparition / disparition des étiquettes (symboles) lors des collisions ; n'affecte pas les transitions de style.",
+      "source": "https://maplibre.org/maplibre-gl-js/docs/API/type-aliases/MapOptions/#fadeduration"
+    },
+    {
+      "id": "T03",
+      "categorie": "temoin",
+      "domaine": "openlayers",
+      "question": "Dans OpenLayers, quelle est la projection par défaut d'une ol/View créée sans option projection ?",
+      "attendu": "EPSG:3857 (Web Mercator sphérique).",
+      "source": "https://openlayers.org/en/latest/apidoc/module-ol_View-View.html"
+    },
+    {
+      "id": "T04",
+      "categorie": "temoin",
+      "domaine": "geoserver",
+      "question": "Une requête WMS GetFeatureInfo envoyée sans paramètre FEATURE_COUNT : combien d'entités au plus renvoie-t-elle par couche, et d'où vient cette valeur ?",
+      "attendu": "Une seule entité par couche : la spécification WMS fixe FEATURE_COUNT à 1 par défaut ; il faut passer FEATURE_COUNT=n pour en obtenir plus.",
+      "source": "https://docs.geoserver.org/latest/en/user/services/wms/reference.html#getfeatureinfo"
+    },
+    {
+      "id": "T05",
+      "categorie": "temoin",
+      "domaine": "geoserver",
+      "question": "Dans la configuration WMS de GeoServer, quels réglages de limitation des ressources bornent la mémoire et le temps consacrés au rendu d'un seul GetMap, et dans quelles unités ?",
+      "attendu": "Les limites de ressources du WMS : « Max rendering memory » en kilo-octets (KB) et « Max rendering time » en secondes (s) ; s'y ajoute « Max rendering errors » (nombre d'erreurs tolérées).",
+      "source": "https://docs.geoserver.org/latest/en/user/services/wms/configuration.html#request-limits"
+    }
+  ]
+}
