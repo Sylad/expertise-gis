@@ -115,6 +115,7 @@ gabarits de tests légende = rendu) sont dans [`ecrans-carte/`](../ecrans-carte/
 - ✅ TypeScript 6 : `TS5101` sur `baseUrl`, `TS2882` sur un import à effet de bord d'un fichier qui existe → [montee-5-9-a-6-baseurl-et-imports-a-effet-de-bord](typescript/montee-5-9-a-6-baseurl-et-imports-a-effet-de-bord.md)
 - ✅ Node 24 : contrôle « Node ≥ 22.12 » vert, CLI Angular 22 qui refuse le Node → [montee-node-24-plages-engines-des-outils](nodejs/montee-node-24-plages-engines-des-outils.md)
 - ✅ NestJS 12 : alias `paths` introuvables à l'exécution, `__dirname is not defined`, `nest-winston` 1.x refusé → [montee-12-modules-es](nestjs/montee-12-modules-es.md)
+- ✅ MapLibre 5 → 6 : carte vide (worker `.mjs` absent du build ou servi en `octet-stream`), « no default export », `map.transform` retiré, mention de source effacée par le filtre des attributions → [montee-5-24-a-6-19-worker-esm-et-assainissement](maplibre/montee-5-24-a-6-19-worker-esm-et-assainissement.md)
 
 ## PostgreSQL / PostGIS
 
