@@ -1,0 +1,59 @@
+# Node 20 → 24 : `npm update` plante sous npm 10.9 (« reading 'edgesOut' »), npm 11 ne l'a pas
+
+Fiche de montée de version. Bibliothèque : Node.js (et le npm qu'il fournit), de 20 (npm 10.x)
+à 24 LTS (npm 11.x), sur une pile NestJS 11 au back et React 18 + Vite 6 + Vitest 4 au front,
+images Docker `node:<n>-alpine` et CI GitHub Actions `setup-node`. Natures de source entre
+crochets : [mesure du 2026-11-29] = joué pendant la montée ; [notes de version] = calendrier
+officiel de Node.js.
+
+## Symptôme
+1. `npm update` sans argument s'arrête sur
+   `npm error Cannot read properties of null (reading 'edgesOut')`, sans rien écrire dans le
+   lockfile. [mesure du 2026-11-29]
+
+## Cause
+1. Bogue de l'arboriste (arborist) de npm 10.9.x sur certains arbres de dépendances (vu sur un
+   front React + Vite + Vitest 4) ; npm 11, fourni avec Node 24, ne l'a pas sur le même arbre.
+   Mécanisme interne non démontré. [mesure du 2026-11-29]
+
+## Détection
+1. `npm --version` puis `npm update` dans le paquet : sous npm 10.9.9 (Node 22), l'erreur
+   ci-dessus ; sous npm 11 (Node 24), la commande termine et met le lockfile à jour.
+   `npm ci` n'est pas touché dans les deux cas. [mesure du 2026-11-29]
+
+## Geste
+1. Mettre à jour les paquets nommés (`npm update <paquet> …`), ou produire le lockfile sous
+   npm 11 ; le lockfile `lockfileVersion: 3` qui en sort est lu tel quel par `npm ci` sous
+   npm 10 et 11. [mesure du 2026-11-29]
+2. Montée elle-même : `node:20-alpine` → `node:24-alpine` dans chaque étape des Dockerfiles,
+   `node-version: 20` → `24` dans chaque workflow ; aucune ligne de code applicatif à changer
+   sur cette pile (ni module natif ni API Node retirée entre 20 et 24). Preuve : build, type-check
+   et suites de tests (Jest, Vitest) verts sous Node 24.22 avant de toucher aux Dockerfiles, puis
+   images construites et route de santé du backend qui répond. [mesure du 2026-11-29]
+3. Retour arrière : remettre 20 dans les Dockerfiles et la CI ; le lockfile n'a pas à changer.
+   [déduction]
+
+## Versions concernées
+Node 20 → 24.22 (vécu) ; npm 10.9.9 (défaut vu, sous Node 22) et npm 11 (fourni par Node 24,
+défaut absent). Node 20 est en fin de vie depuis le 30 avril 2026 ; Node 24 est en LTS de
+maintenance jusqu'en avril 2028. [notes de version] Autres versions de npm 10 : non vérifié.
+
+## Source
+- Vécu 2026-11-29 : montée Node 20 → 24 d'un back NestJS 11 et d'un front React 18 + Vite 6,
+  images Docker Alpine, CI GitHub Actions.
+- https://nodejs.org/en/about/previous-releases
+
+## Statut
+prouvé
+
+## Rencontré pendant la même montée (hors Node) : TanStack Router 1.170 et `act`
+1. Symptôme : après `npm update` (react-router 1.169 → 1.170+), un test Vitest qui fait
+   `await act(async () => { await router.navigate(...) })` dépasse son délai de 5 s ; les tests
+   suivants du fichier ne trouvent plus le contenu rendu (échecs en cascade). [mesure du 2026-11-29]
+2. Cause : depuis 1.170, `router.navigate()` ne se résout qu'une fois la nouvelle page rendue
+   (accusé du Transitioner) ; `act` retient ce rendu jusqu'à la sortie de son bloc : interblocage.
+   Dans le navigateur, aucun effet. [mesure du 2026-11-29, lecture du code des deux versions]
+3. Geste : lancer la navigation dans `act`, attendre sa promesse hors de `act`
+   (`let p; await act(async () => { p = router.navigate(...) }); await p;`) ; assertions inchangées.
+4. Détection : la CI le voit ; une porte locale jouée sur des `node_modules` non réinstallés depuis
+   le nouveau verrou ne le voit pas (`npm ci` avant les tests).
