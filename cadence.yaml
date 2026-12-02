@@ -1,3 +1,3 @@
 # expertise-gis — porte de cadence run : le test de format des fiches (champs, termes interdits).
-orchestrate:
+porte:
   test: python3 -m unittest discover -s tests
