@@ -4,7 +4,9 @@ Fiche de montée de version. Bibliothèque : Node.js (et le npm qu'il fournit), 
 à 24 LTS (npm 11.x), sur une pile NestJS 11 au back et React 18 + Vite 6 + Vitest 4 au front,
 images Docker `node:<n>-alpine` et CI GitHub Actions `setup-node`. Natures de source entre
 crochets : [mesure du 2026-11-29] = joué pendant la montée ; [notes de version] = calendrier
-officiel de Node.js.
+officiel de Node.js. Rencontré pendant la même montée, hors Node : TanStack Router 1.170
+qui interbloque `act` dans les tests, voir
+[montee-1-169-a-1-170-navigate-interbloque-act](../tanstack-router/montee-1-169-a-1-170-navigate-interbloque-act.md).
 
 ## Symptôme
 1. `npm update` sans argument s'arrête sur
@@ -45,15 +47,3 @@ maintenance jusqu'en avril 2028. [notes de version] Autres versions de npm 10 : 
 
 ## Statut
 prouvé
-
-## Rencontré pendant la même montée (hors Node) : TanStack Router 1.170 et `act`
-1. Symptôme : après `npm update` (react-router 1.169 → 1.170+), un test Vitest qui fait
-   `await act(async () => { await router.navigate(...) })` dépasse son délai de 5 s ; les tests
-   suivants du fichier ne trouvent plus le contenu rendu (échecs en cascade). [mesure du 2026-11-29]
-2. Cause : depuis 1.170, `router.navigate()` ne se résout qu'une fois la nouvelle page rendue
-   (accusé du Transitioner) ; `act` retient ce rendu jusqu'à la sortie de son bloc : interblocage.
-   Dans le navigateur, aucun effet. [mesure du 2026-11-29, lecture du code des deux versions]
-3. Geste : lancer la navigation dans `act`, attendre sa promesse hors de `act`
-   (`let p; await act(async () => { p = router.navigate(...) }); await p;`) ; assertions inchangées.
-4. Détection : la CI le voit ; une porte locale jouée sur des `node_modules` non réinstallés depuis
-   le nouveau verrou ne le voit pas (`npm ci` avant les tests).

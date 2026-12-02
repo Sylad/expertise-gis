@@ -145,6 +145,9 @@ MONTEES = {
     "nestjs/montee-12-modules-es.md": "NestJS",
     "geoserver/montee-2-28-3-a-3-0-2.md": "GeoServer",
     "geoserver/montee-2-28-3-a-3-0-1-bascule-et-production.md": "GeoServer",
+    "maplibre/montee-5-24-a-6-19-worker-esm-et-assainissement.md": "MapLibre",
+    "nodejs/montee-node-20-a-24-npm-update-edgesout.md": "Node",
+    "tanstack-router/montee-1-169-a-1-170-navigate-interbloque-act.md": "TanStack Router",
 }
 SECTIONS_A_POINTS = ("Symptôme", "Cause", "Détection", "Geste")
 NATURE = re.compile(

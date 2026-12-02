@@ -263,6 +263,7 @@ class TestReferences(unittest.TestCase):
                              ("typescript", "TypeScript 6 refuse baseUrl"),
                              ("nodejs", "passer à Node 24 partout"),
                              ("nestjs", "NestJS 12 en modules ES"),
+                             ("tanstack-router", "tests cassés après TanStack Router 1.170"),
                              ("ecrans-carte", "la légende ne suit pas la carte")]:
             texte = F.normaliser(demande)
             self.assertTrue(any(re.search(rf"(^|[^\w]){re.escape(F.normaliser(m))}($|[^\w])", texte)

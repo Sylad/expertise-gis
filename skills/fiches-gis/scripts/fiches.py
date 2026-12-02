@@ -14,7 +14,7 @@ Deux commandes, sans dépendance :
       sous la forme unique de cadence (L760) : references: { dir, run: [...] },
       run étant une liste de { mots: [...], docs: [...] }, une entrée par domaine
       (geoserver, postgis, sld, openlayers, maplibre, symbologie, angular,
-      typescript, nodejs, nestjs, ecrans-carte).
+      typescript, nodejs, nestjs, tanstack-router, ecrans-carte).
       Quand un mot apparaît dans une demande, cadence run fait lire les docs ; un
       doc doit être un fichier présent sur la machine (cadence écarte sans erreur
       une URL ou un fichier absent). dir (dossier des documents de cadence ref)
@@ -106,6 +106,11 @@ DOMAINES = {
         "fiches/nestjs",
         "NestJS : montées de version (modules ES, alias, logger)",
         ["nestjs"],
+    ),
+    "tanstack-router": (
+        "fiches/tanstack-router",
+        "TanStack Router : montées de version (navigation et tests sous act)",
+        ["tanstack", "tanstack router"],
     ),
     "ecrans-carte": (
         "ecrans-carte",

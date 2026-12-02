@@ -8,7 +8,7 @@ Depuis le 2026-11-22 (L15), seules restent les fiches de **faits vécus** et de 
 
 ## Contenu
 
-- `fiches/<domaine>/<slug>.md` — les fiches (`geoserver`, `postgis`, `sld`, `openlayers`, `maplibre`, `angular`, `typescript`, `nodejs`, `nestjs`…, et `symbologie/<sous-domaine>/` pour la symbologie OACI/OMM), indexées par symptôme dans [`fiches/README.md`](fiches/README.md).
+- `fiches/<domaine>/<slug>.md` — les fiches (`geoserver`, `postgis`, `sld`, `openlayers`, `maplibre`, `angular`, `typescript`, `nodejs`, `nestjs`, `tanstack-router`…, et `symbologie/<sous-domaine>/` pour la symbologie OACI/OMM), indexées par symptôme dans [`fiches/README.md`](fiches/README.md).
 - `ecrans-carte/` — la mécanique des écrans avec carte : les 13 invariants (`invariants.md`), les règles d'interface utilisable sur carte et leurs contrôles (`interface.md`), des gabarits de tests légende = rendu, mesure des boîtes et contraste, sans dépendance, à copier dans un projet (`gabarits/`).
 - `skills/fiches-gis/` — le skill du plugin Claude Code : trouve la fiche d'un symptôme
   (`scripts/fiches.py chercher …`) et écrit le bloc `references:` à copier dans le

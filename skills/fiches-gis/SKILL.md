@@ -46,7 +46,7 @@ python3 "<dossier du skill>/scripts/fiches.py" references --domaines geoserver,s
 - Choisis les domaines d'après la pile du projet (lis son `package.json`, `pom.xml`, ses
   charts, ses styles) : GeoServer → `geoserver,sld` ; PostGIS → `postgis` ; OpenLayers →
   `openlayers` ; MapLibre → `maplibre` ; cartes OACI/OMM → `symbologie` ; front Angular /
-  TypeScript / Node / NestJS → `angular,typescript,nodejs,nestjs` (fiches de montée de
+  TypeScript / Node / NestJS / TanStack Router → `angular,typescript,nodejs,nestjs,tanstack-router` (fiches de montée de
   version) ; tout écran avec carte → `ecrans-carte`. Sans `--domaines` : tous.
 - Le bloc a la forme unique de `references:` dans cadence (L760), lue par `cadence run` comme
   par `cadence ref` : `references: { dir, run: [{ mots: [...], docs: [...] }] }`. Quand un mot
