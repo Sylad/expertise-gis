@@ -136,6 +136,7 @@ lots:
     finished: 2026-11-22
   - id: L16
     title: "Remettre au format deux fiches qui rougissent la porte depuis le 26-11 : fiches/maplibre/montee-5-24-a-6-19-worker-esm-et-assainissement.md (sections hors format, Source et Statut manquants, icône d'index ✅ au lieu de 🔁 ; 5 échecs) et fiches/nodejs/montee-node-20-a-24-npm-update-edgesout.md (section en trop après Statut : TanStack Router 1.170 et act, à sortir en fiche à part). Mesure : python3 -m unittest discover -s tests vert"
-    status: todo
+    status: doing
     estimate: 1
     created: 2026-12-02
+    started: 2026-12-02
