@@ -1,3 +1,10 @@
 # expertise-gis — porte de cadence run : le test de format des fiches (champs, termes interdits).
 porte:
   test: python3 -m unittest discover -s tests
+
+# Doc tenue avec le code (consigne du 10-12, ~/.claude/CLAUDE.md) : un lot qui touche ces chemins touche aussi la doc.
+docs:
+  sync:
+    - paths: ['hooks/**', 'skills/**', 'banc/**']
+      docs: [README.md, 'docs/*.md']
+  since: 2026-12-10
